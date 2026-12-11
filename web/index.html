@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dungeon of Code</title>
+<meta name="description" content="A pixel-art fantasy RPG where you break demon seals and defeat the Demon Lord by writing JavaScript.">
+<meta name="theme-color" content="#1c1233">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/PressStart2P-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/VT323-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar frame">
+    <div class="brand">DUNGEON <span>of</span> CODE</div>
+    <div class="floor-tag"><span id="floorNum">FLOOR 1</span> <b id="floorName">CELLAR OF NAMES</b> <em id="floorSkill" class="skill">VARIABLES</em></div>
+    <div class="top-btns">
+      <button id="muteBtn" class="small" aria-pressed="false">SOUND ON</button>
+      <button id="menuBtn" class="small">MENU</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar frame" aria-label="Hero stats and inventory">
+      <div class="hero-card">
+        <canvas id="heroPortrait" width="16" height="16" aria-hidden="true"></canvas>
+        <div>
+          <div class="hero-name">BYTE</div>
+          <div class="hero-class">Code-Knight · <b>LV <span id="lvTxt">1</span></b></div>
+        </div>
+      </div>
+      <div class="statline"><span class="lbl">HP</span><span id="hearts" class="hearts" aria-hidden="true"></span><b id="hpTxt">10/10</b></div>
+      <div class="statline"><span class="lbl">MP</span><div class="meter mp"><i id="mpFill"></i></div><b id="mpTxt">6/6</b></div>
+      <div class="statline"><span class="lbl">XP</span><div class="meter xp"><i id="xpFill"></i></div><b id="xpTxt">0/40</b></div>
+      <h3>INVENTORY</h3>
+      <ul class="inv" id="inv">
+        <li><span class="ico ico-tome"></span><span>Spell Tome</span><em>equipped</em></li>
+        <li><span class="ico ico-potion"></span><span>Healing Potion ×<b id="potionCount">0</b></span><button id="potionBtn" class="tiny">DRINK</button></li>
+        <li><span class="ico ico-shard"></span><span>Rune Shards</span><em><b id="shardCount">0</b>/10</em></li>
+        <li><span class="ico ico-seal"></span><span>Seals Broken</span><em><b id="sealCount">0</b>/25</em></li>
+        <li id="stoneItem" hidden><span class="ico ico-stone"></span><span>The Dawnstone</span><em>reclaimed!</em></li>
+      </ul>
+    </aside>
+
+    <section class="stage">
+      <div class="screen frame">
+        <canvas id="cv" width="320" height="192" aria-label="Dungeon view"></canvas>
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      </div>
+      <div class="dialog frame" aria-live="polite">
+        <p id="say">Byte grips the spell tome and steps into the dark.</p>
+        <span class="more" aria-hidden="true">▼</span>
+      </div>
+      <div class="dpad" id="dpad" aria-label="Move">
+        <button data-dir="up" aria-label="Up">▲</button>
+        <button data-dir="left" aria-label="Left">◀</button>
+        <button data-dir="right" aria-label="Right">▶</button>
+        <button data-dir="down" aria-label="Down">▼</button>
+      </div>
+      <p class="help">ARROWS / WASD to move. Walk into a seal, chest or demon to face it.</p>
+    </section>
+
+    <aside class="panel" id="panel">
+      <div id="quest" class="quest frame">
+        <h2>QUEST LOG</h2>
+        <p id="questStory" class="story"></p>
+        <ul id="questList" class="objectives"></ul>
+        <div class="howto">
+          <h3>HOW SPELLS WORK</h3>
+          <p>Every seal, chest and demon is beaten with a little JavaScript. Write the spell in your tome and press CAST: the dungeon tests it.</p>
+          <p>Pass every test and the spell lands. A failed spell lets the enemy strike back. A typo just fizzles and costs nothing.</p>
+          <p>Hints cost 1 MP. Mana refills on each new floor and when you level up. Chests hold healing potions.</p>
+        </div>
+      </div>
+
+      <div id="encounter" class="tome" hidden>
+        <div class="tome-head">
+          <canvas id="portrait" width="16" height="16" aria-hidden="true"></canvas>
+          <div class="enc-id">
+            <div class="enc-type" id="encType">DEMON</div>
+            <h2 id="encName">Syntax Imp</h2>
+            <div class="enc-hp"><span class="lbl">YOUR HP</span> <b id="encHp">10/10</b> · <span class="lbl">MP</span> <b id="encMp">6/6</b></div>
+          </div>
+          <button id="retreatBtn" class="small" title="Esc">FLEE</button>
+        </div>
+        <div class="page">
+          <div class="page-label">SPELL TOME</div>
+          <h3 id="pzTitle"></h3>
+          <p id="pzBrief" class="brief"></p>
+          <div class="editor">
+            <pre class="gutter" id="gutter" aria-hidden="true">1</pre>
+            <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Your spell (JavaScript code)"></textarea>
+          </div>
+          <div class="actions">
+            <button id="runBtn" class="primary">▶ CAST</button>
+            <button id="hintBtn">HINT</button>
+            <button id="resetBtn">RESET</button>
+            <button id="potionBtn2" class="potion-btn">POTION ×<b id="potionCount2">0</b></button>
+          </div>
+          <div class="kbd">CTRL+ENTER casts · ESC flees</div>
+          <ol id="hints" class="hints"></ol>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+          <ol id="tests" class="tests"></ol>
+          <div class="console-wrap">
+            <div class="page-label">SCRYING GLASS (console)</div>
+            <pre id="console" class="console"></pre>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="title" class="overlay">
+  <div class="card frame title-card">
+    <canvas id="titleArt" width="160" height="56" aria-hidden="true"></canvas>
+    <h1>DUNGEON<br><span>of</span> CODE</h1>
+    <p class="tag">A pixel RPG where your spells are JavaScript.</p>
+    <p class="story">Vorgrath the Demon Lord has stolen the Dawnstone and the kingdom has fallen dark. Descend ten floors, break the demon seals and bring back the light.</p>
+    <div class="menu">
+      <button id="continueBtn" class="primary">▶ CONTINUE</button>
+      <button id="newBtn">NEW GAME</button>
+      <button id="selectBtn">FLOOR SELECT</button>
+    </div>
+    <p class="fine">Progress is saved in this browser only.</p>
+  </div>
+</div>
+
+<div id="floors" class="overlay" hidden>
+  <div class="card frame">
+    <h2>FLOOR SELECT</h2>
+    <ol id="floorList" class="floor-list"></ol>
+    <button id="floorsBack">BACK</button>
+  </div>
+</div>
+
+<div id="modal" class="overlay" hidden>
+  <div class="card frame modal-card">
+    <h2 id="modalTitle"></h2>
+    <p id="modalText"></p>
+    <div class="menu" id="modalBtns"></div>
+  </div>
+</div>
+
+<script src="levels.js"></script>
+<script src="checker.js"></script>
+<script src="game.js"></script>
+<script src="render.js"></script>
+<script src="audio.js"></script>
+<script src="runner.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
